@@ -1,279 +1,62 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>royal@learner:~ portfolio</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>royal@learner terminal portfolio</title>
+<meta name="claude:search" content="A terminal style portfolio for Spoorthi Royal, a computer science and quantum technologies student. Type or tap commands to read about projects, experience, education, skills, achievements and contacts, and apply quantum gates to a rotating Bloch sphere.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg:#0a0e14; --panel:#0f141c; --fg:#c9d1d9; --dim:#6e7681; --green:#7ee787; --cyan:#79c0ff; --amber:#ffa657; --violet:#d2a8ff; --line:#1f2937;
-  }
-  * { box-sizing:border-box; }
-  html, body { height:100%; margin:0; }
-  body {
-    background: radial-gradient(1200px 600px at 80% -10%, #132033 0%, var(--bg) 60%);
-    color:var(--fg); font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size:14px; line-height:1.55;
-    display:flex; flex-direction:column;
-  }
-  .window { flex:1; max-width:980px; width:100%; margin:28px auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 30px 80px rgba(0,0,0,.45); overflow:hidden; display:flex; flex-direction:column; }
-  .titlebar { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); background:#0c1118; }
-  .dot { width:12px; height:12px; border-radius:50%; }
-  .title { margin-left:10px; color:var(--dim); font-size:12px; }
-  .body { display:grid; grid-template-columns: 1fr 200px; gap:0; flex:1; min-height:0; }
-  @media (max-width:760px) { .body { grid-template-columns:1fr; } .qubit { display:none; } }
-
-  .term { padding:18px 20px 12px; overflow-y:auto; max-height:72vh; }
-  .out { white-space:pre-wrap; word-break:break-word; margin:0 0 10px; }
-  .prompt { color:var(--green); }
-  .cmd { color:var(--fg); }
-  .hl { color:var(--cyan); }
-  .am { color:var(--amber); }
-  .vi { color:var(--violet); }
-  .dim { color:var(--dim); }
-  a { color:var(--cyan); text-decoration:none; border-bottom:1px dashed #30415a; }
-  a:hover { color:var(--amber); border-bottom-color:var(--amber); }
-
-  .inputrow { display:flex; align-items:center; gap:8px; padding:10px 20px 16px; border-top:1px solid var(--line); background:#0c1118; }
-  .inputrow .prompt { white-space:nowrap; }
-  #input { flex:1; background:transparent; border:0; outline:0; color:var(--fg); font:inherit; caret-color:var(--green); }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; padding:0 20px 14px; background:#0c1118; }
-  .chips button { background:#0f1622; color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:3px 9px; font:inherit; font-size:12px; cursor:pointer; }
-  .chips button:hover { color:var(--fg); border-color:#334155; }
-
-  .qubit { border-left:1px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; gap:10px; }
-  .qubit canvas { width:168px; height:168px; }
-  .qubit .cap { color:var(--dim); font-size:11px; text-align:center; line-height:1.4; }
-</style>
-</head>
-<body>
-
-<div class="window">
-  <div class="titlebar">
-    <span class="dot" style="background:#ff5f56"></span>
-    <span class="dot" style="background:#ffbd2e"></span>
-    <span class="dot" style="background:#27c93f"></span>
-    <span class="title">royal@learner: ~/portfolio</span>
-  </div>
-
-  <div class="body">
-    <div class="term" id="term">
-    </div>
-
-    <aside class="qubit">
-      <canvas id="bloch" width="336" height="336"></canvas>
-      <div class="cap">Live qubit state<br>(rotating Bloch sphere)</div>
-    </aside>
-  </div>
-
-  <div class="chips" id="chips">
-    <button data-cmd="help">help</button>
-    <button data-cmd="about">about</button>
-    <button data-cmd="projects">projects</button>
-    <button data-cmd="experience">experience</button>
-    <button data-cmd="education">education</button>
-    <button data-cmd="skills">skills</button>
-    <button data-cmd="achievements">achievements</button>
-    <button data-cmd="contact">contact</button>
-    <button data-cmd="clear">clear</button>
-  </div>
-
-  <div class="inputrow">
-    <span class="prompt">royal@learner:~$</span>
-    <input id="input" autocomplete="off" spellcheck="false" autofocus placeholder="type a command..." aria-label="Command">
-  </div>
-</div>
-
-<script>
-  const out = document.getElementById("term");
-  const input = document.getElementById("input");
-
-  const commands = {
-    help: () => `Available commands:
-  <span class="am">about</span>        who I am
-  <span class="am">projects</span>     what I've built (open with <span class="am">open 1-4</span>)
-  <span class="am">experience</span>   leadership and volunteer work
-  <span class="am">education</span>    degrees and grades
-  <span class="am">skills</span>       languages, frameworks, tools
-  <span class="am">achievements</span> certifications and achievements
-  <span class="am">contact</span>      how to reach me
-  <span class="am">clear</span>        clear the screen`,
-
-    whoami: () => `<span class="hl">Royal Sasanala Spoorthi</span>
-B.Tech CSE student (Minor: Quantum Technologies). Full-stack, AI, and quantum computing.
-github  <a href="https://github.com/royallearner" >github.com/royallearner</a>
-<!-- resume  <a href="resume.pdf" target="_blank" rel="noopener">download resume (PDF)</a> -->
-
-<span class="dim">Type</span> <span class="am">commands</span> <span class="dim">to explore. Try</span> <span class="am">projects</span> <span class="dim">or</span> <span class="am">help</span><span class="dim">.</span>`,
-
-    about: () => `I build full-stack web apps, multi-agent AI tools, and quantum circuits.
-Club executive and event organizer. Seeking internships in software engineering,
-AI, or quantum computing research.`,
-
-    projects: () => `<span class="hl">[1]</span> <span class="vi">StudyBud</span>, community discussion platform
-    Django, PostgreSQL, Cloudinary. Email auth, live threads, media uploads.
-    <a href="https://github.com/royallearner/STUDYBUD">github</a>
-
-<span class="hl">[2]</span> <span class="vi">WT Drive</span>, web technologies learning portal
-    Node.js, Express, SQLite, Bootstrap. Write and test code in the browser.
-    <a href="https://github.com/royallearner/WT_Drive">github</a> | <a href="https://wt-technologies-drive.onrender.com">live demo</a>
-
-<span class="hl">[3]</span> <span class="vi">Nexus Connect</span>, AI recruitment platform (prototype)
-    Gemini API, Firebase, SQL, Django. Resume parsing and career roadmaps.
-    <a href="https://studio--studio-4823586813-52b84.us-central1.hosted.app/">prototype</a>
-
-<span class="hl">[4]</span> <span class="vi">I&amp;CO Club Website</span>
-    HTML, CSS, JavaScript, Django, Google Sheets API. Mobile-first landing page.
-    <a href="https://github.com/royallearner/PORTAL">github</a>
-
-<span class="dim">Type</span> <span class="am">open 1</span> <span class="dim">(or 2, 3, 4) to jump to a project.</span>`,
-
-    experience: () => `<span class="vi">Promotions and Marketing Team Lead</span>, Qiskit Fall Fest 2025 <span class="dim">(Oct 2025)</span>
-  Led campus-edition promotions. 18,000+ registrations out of 32,000 global.
-
-<span class="vi">Executive Board Member</span>, Internships and Career Opportunities Club <span class="dim">(Apr 2025 - present)</span>
-  Ran a recruitment drive for 50+ candidates. Managed the Udaan stall and
-  the Innovation Hackathon at Eureka 2025.`,
-
-    education: () => `<span class="vi">RGUKT, Srikakulam</span>, B.Tech CSE (Minor: Quantum Technologies)
-  Jun 2024 - Jun 2028 <span class="dim">|</span> CGPA <span class="am">8.78</span>
-
-<span class="vi">Pre-University</span> (MPC)
-  Jul 2022 - May 2024 <span class="dim">|</span> CGPA <span class="am">9.40</span>`,
-
-    skills: () => `<span class="hl">languages</span>    Python, C, SQL, JavaScript, HTML, CSS
-<span class="hl">frameworks</span>   Django, DRF, Streamlit, Pandas, NumPy
-<span class="hl">tools</span>        Git, GitHub, Render, Cloudinary, Figma, Claude Code,
-             Google AI Studio, Supabase, Qiskit`,
-
-    achievements: () => `First Runner-up, Synergy Robotics (Eureka 2025)
-Demonstrated Quantum Teleportation (RadhaSapthami Science Fair 2026)
-<a href="https://www.credly.com/badges/aa65a4e0-da7a-49ed-8b8c-d27c4756b8fc">Basics of Quantum Information</a> (Credly)
-<a href="https://www.credly.com/badges/e28b002d-d249-4d7b-b7f8-9169c1cf6f65">Qiskit Global Summer School 2026</a> (Credly)
-<a href="https://www.credly.com/badges/4112849e-29c3-41ca-ac27-e7b96da59c91/">AI Skills Fest 2026</a> (Credly)
-Introduction to Quantum Computing, NPTEL
-<a href="https://verification.givemycertificate.com/v/c0e6e68c-57a2-4a5b-befa-71e8fe43b7c1">Summer Analytics 25</a>
-<a href="https://media.geeksforgeeks.org/courses/certificates/3eb17a10a8641e172933022fa5363ab7.pdf">Python Skill Up, GeeksforGeeks</a>
-Python Bootcamp, LetsUpgrade (May 2024)`,
-
-    contact: () => `email     <a href="mailto:royalalearner@gmail.com">royalalearner@gmail.com</a>
-phone     +91 99668 00756
-linkedin  <a href="https://linkedin.com/in/royalsasanala">linkedin.com/in/royalsasanala</a>
-github    <a href="https://github.com/royallearner">github.com/royallearner</a>
-location  Srikakulam, Andhra Pradesh, India`
-  };
-
-  const projectLinks = {
-    "1": "https://github.com/royallearner/STUDYBUD",
-    "2": "https://github.com/royallearner/WT_Drive",
-    "3": "https://studio--studio-4823586813-52b84.us-central1.hosted.app/",
-    "4": "https://github.com/royallearner/PORTAL"
-  };
-
-  function echo(cmd) {
-    const p = document.createElement("pre");
-    p.className = "out";
-    p.innerHTML = `<span class="prompt">royal@learner:~$</span> <span class="cmd"></span>`;
-    p.querySelector(".cmd").textContent = cmd;
-    out.appendChild(p);
-  }
-
-  function print(html) {
-    const p = document.createElement("pre");
-    p.className = "out";
-    p.innerHTML = html;
-    out.appendChild(p);
-    out.scrollTop = out.scrollHeight;
-  }
-
-  function run(raw) {
-    const cmd = raw.trim();
-    if (!cmd) return;
-    echo(cmd);
-    const [name, arg] = cmd.toLowerCase().split(/\s+/);
-
-    if (name === "clear") { out.innerHTML = ""; return; }
-
-    if (name === "open") {
-      const url = projectLinks[arg];
-      if (url) {
-        print(`opening <a href="${url}" target="_blank" rel="noopener">${url}</a> ...`);
-        window.open(url, "_blank", "noopener");
-      } else {
-        print(`<span class="am">usage:</span> open 1-4 (see <span class="am">projects</span>)`);
-      }
-      return;
-    }
-
-    if (commands[name]) { print(commands[name]()); return; }
-
-    print(`command not found: ${name}. Type <span class="am">help</span>.`);
-  }
-
-  input.addEventListener("keydown", e => {
-    if (e.key === "Enter") { run(input.value); input.value = ""; }
-  });
-
-  document.querySelectorAll("#chips button").forEach(b => {
-    b.addEventListener("click", () => { run(b.dataset.cmd); input.focus(); });
-  });
-
-  // Rotating Bloch sphere: a qubit state precessing around the z-axis.
-  const canvas = document.getElementById("bloch");
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height, R = 120, cx = W / 2, cy = H / 2;
-  let t = 0;
-
-  function project(x, y, z, yaw, pitch) {
-    const cy1 = Math.cos(yaw), sy1 = Math.sin(yaw);
-    let x1 = x * cy1 - y * sy1, y1 = x * sy1 + y * cy1;
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let y2 = y1 * cp - z * sp, z2 = y1 * sp + z * cp;
-    return { px: cx + x1 * R, py: cy - z2 * R, depth: y2 };
-  }
-
-  function drawCircle(fn, color, width, alpha) {
-    ctx.beginPath();
-    for (let i = 0; i <= 120; i++) {
-      const a = (i / 120) * Math.PI * 2;
-      const [x, y, z] = fn(a);
-      const p = project(x, y, z, t * 0.4, 0.35);
-      i === 0 ? ctx.moveTo(p.px, p.py) : ctx.lineTo(p.px, p.py);
-    }
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha; ctx.stroke(); ctx.globalAlpha = 1;
-  }
-
-  function frame() {
-    ctx.clearRect(0, 0, W, H);
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = "rgba(121,192,255,0.05)"; ctx.fill();
-
-    drawCircle(a => [Math.cos(a), Math.sin(a), 0], "#30415a", 1, 0.9);
-    drawCircle(a => [Math.cos(a), 0, Math.sin(a)], "#30415a", 1, 0.6);
-    drawCircle(a => [0, Math.cos(a), Math.sin(a)], "#30415a", 1, 0.6);
-
-    const theta = Math.PI / 3, phi = t * 1.2;
-    const x = Math.sin(theta) * Math.cos(phi), y = Math.sin(theta) * Math.sin(phi), z = Math.cos(theta);
-    const tip = project(x, y, z, t * 0.4, 0.35);
-    const zero = project(0, 0, 1, t * 0.4, 0.35);
-    const origin = project(0, 0, 0, t * 0.4, 0.35);
-
-    ctx.beginPath(); ctx.moveTo(origin.px, origin.py); ctx.lineTo(tip.px, tip.py);
-    ctx.strokeStyle = "#7ee787"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(tip.px, tip.py, 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#7ee787"; ctx.fill();
-
-    ctx.fillStyle = "#6e7681"; ctx.font = "11px ui-monospace, monospace";
-    ctx.fillText("|0>", zero.px + 6, zero.py - 4);
-
-    t += 0.02;
-    requestAnimationFrame(frame);
-  }
-  frame();
-
-  // Run whoami on load so the first screen shows the intro.
-  run("whoami");
-</script>
-
-</body>
-</html>
+:root{--bg:#f5f7f6;--ink:#17231f;--mute:#56685f;--line:#cbd6d0;--acc:#08734c;--q:#5b3fd1;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1310;--ink:#d8e6df;--mute:#8aa196;--line:#25382f;--acc:#4fe0a0;--q:#b4a1ff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0b1310;--ink:#d8e6df;--mute:#8aa196;--line:#25382f;--acc:#4fe0a0;--q:#b4a1ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 .95rem/1.65 "JetBrains Mono",ui-monospace,monospace}
+.w{max-width:70rem;margin:auto;padding:1.25rem;display:grid;grid-template-columns:minmax(0,1fr) 18rem;gap:2.5rem}
+aside{position:sticky;top:1.25rem;align-self:start;text-align:center}
+canvas{width:100%;max-width:16rem;aspect-ratio:1}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 .8rem;cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+a{color:var(--acc);text-underline-offset:3px}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1{font-size:clamp(1.5rem,5vw,2.4rem);line-height:1.2}
+.cmds{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 1.5rem}
+.e{color:var(--acc);margin:1.5rem 0 .5rem;overflow-wrap:anywhere}
+#o p{margin-bottom:.6rem}.row{border-left:2px solid var(--line);padding-left:1rem;margin-bottom:1.25rem}.row h3{color:var(--q);font-size:1rem}
+.two{display:grid;gap:.5rem}.mute,small{color:var(--mute)}.mail{display:block;overflow-wrap:anywhere}
+form{display:flex;gap:.6rem;margin:1.5rem 0 40vh;align-items:center}label{color:var(--acc)}
+input{flex:1;min-width:0;min-height:44px;font:inherit;font-size:1rem;background:none;color:inherit;border:0;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.w{grid-template-columns:1fr;gap:1rem}aside{position:static;order:-1}canvas{max-width:11rem}label span{display:none}}
+</style></head><body><div class="w"><main>
+<h1>S.P.S Royal</h1><p class="mute">CSE student, quantum learner, builder. Type a command or tap one.</p>
+<nav class="cmds" aria-label="Commands"></nav><div id="o" aria-live="polite"></div>
+<form id="fm"><label for="in"><span>royal@learner:~</span>$</label><input id="in" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="help"></form></main>
+<aside><p class="mute">Live qubit state</p><canvas id="c" width="480" height="480" role="img" aria-label="Rotating Bloch sphere"></canvas>
+<div class="cmds" style="justify-content:center"><button data-c="h">H</button><button data-c="x">X</button><button data-c="z">Z</button><button data-c="measure">Measure</button></div><p id="st">state |0⟩</p></aside></div>
+<template id="t-about"><section id="about"><div><div class="two"><div><p>I’m a B.Tech Computer Science student at RGUKT Srikakulam, with a minor in Quantum Technologies.</p><p>I build web apps with Django, explore quantum computing with Qiskit, and help others get started through events and workshops.</p></div><div><p>I write on <a href="https://medium.com/@royalalearner" target="_blank" rel="noopener">Medium</a>.</p></div></div></div></section></template><template id="t-projects"><section id="work"><div><div class="row"><h3>StudyBuddy</h3><div><p>A community discussion platform with topic rooms, custom email login, a REST API, 15 automated tests, Docker, and CI/CD to AWS EC2.</p><p><a href="https://spsroyal.me/projects/studybuddy" target="_blank" rel="noopener">Live site</a> &nbsp; <a href="https://github.com/royallearner/STUDYBUD" target="_blank" rel="noopener">Code</a></p></div><small>Django, DRF</small></div><div class="row"><h3>Quantum random number generator</h3><div><p>Draws random integers in your chosen range from simulated quantum circuits.</p><p><a href="https://qrng.spsroyal.me/" target="_blank" rel="noopener">Live site</a> &nbsp; <a href="https://github.com/royallearner/Quantum_Random_Number_Generator" target="_blank" rel="noopener">Code</a></p></div><small>Qiskit, Streamlit</small></div><div class="row"><h3>WT Drive</h3><div><p>A browser-based portal to learn and practise web technologies with live feedback and no setup.</p><p><a href="https://wtdrive.spsroyal.me/" target="_blank" rel="noopener">Live site</a> &nbsp; <a href="https://github.com/royallearner/WT_Drive" target="_blank" rel="noopener">Code</a></p></div><small>JavaScript, Node.js</small></div><div class="row"><h3>Cloud Computing revision</h3><div><p>Week-wise notes and question banks for the NPTEL Cloud Computing exam, on the web and as PDFs.</p><p><a href="https://revision-for-cloudcomputing-nptel.spsroyal.me/" target="_blank" rel="noopener">Live site</a> &nbsp; <a href="https://github.com/royallearner/one-stop-for-cloud-computing" target="_blank" rel="noopener">Code</a></p></div><small>HTML, JavaScript</small></div><div class="row"><h3>Nexus Connect</h3><div><p>A prototype linking students, alumni and HR teams, with quick hiring, AI career roadmaps and resume parsing.</p><p><a href="https://studio--studio-4823586813-52b84.us-central1.hosted.app/" target="_blank" rel="noopener">Prototype</a> &nbsp; <a href="https://docs.google.com/presentation/d/1tKzPwGT3R06Foi78FeK4TtIVfeZSJi1Z/edit?usp=drive_link&ouid=108399085279387328605&rtpof=true&sd=true" target="_blank" rel="noopener">Slides</a></p></div><small>Django, Gemini API</small></div><div class="row"><h3>Travel Agenta</h3><div><p>An AI agent that plans day-by-day trips and emails the itinerary.</p><p><a href="https://github.com/Mrvishnupro-ai/travel-agenta" target="_blank" rel="noopener">Code</a></p></div><small>Python, Portia AI</small></div></div></section></template><template id="t-experience"><section><div><div class="two"><div><p><b>Co-organiser, PLUS Qiskit Fall Fest 2026.</b> Hosted a 24-hour hackathon with 15 teams, designed its 40 problem statements, and led the quantum education and web teams.</p><p><b>Promotions and marketing lead, Qiskit Fall Fest 2025.</b> Planned outreach and ran daily operations.</p></div><div><p><b>Executive board, I&amp;CO Club, 2025 to 2026.</b> Led recruitment of 50+ candidates and ran the Innovation Hackathon at Eureka 2025.</p><p><b>Internshala Student Partner, 2024.</b> Campus representative for internship programs.</p></div></div></div></section></template><template id="t-education"><p>B.Tech CSE, RGUKT Srikakulam, 2024 to 2028. CGPA 8.89</p><p>Pre-University Course (MPC), 2022 to 2024. CGPA 9.40</p></template><template id="t-skills"><p>Python, Django, SQL, HTML and CSS</p><p>NumPy, Pandas, Qiskit, Excel</p><p>Canva, Antigravity, Replit, Lovable, Firebase Studio</p><p>Claude, Gemini, ChatGPT, NotebookLM</p></template><template id="t-achievements"><section><div><div class="two"><div><p>First runner-up, Synergy Robotics, Eureka 2025</p><p>Demonstrated quantum teleportation at the RadhaSapthami Science Fair 2026</p><p>NPTEL: Quantum Algorithms and Qiskit</p><p>Python Bootcamp, LetsUpgrade, 2024</p></div><div><p><a href="https://www.credly.com/badges/4112849e-29c3-41ca-ac27-e7b96da59c91/" target="_blank" rel="noopener">AI Skills Fest 2026, Microsoft</a></p><p><a href="https://www.credly.com/badges/ec0cabae-3c24-44c0-920b-73c0645462da/public_url" target="_blank" rel="noopener">Qiskit Fall Fest Mentor 2026, IBM</a></p><p><a href="https://www.credly.com/badges/e28b002d-d249-4d7b-b7f8-9169c1cf6f65" target="_blank" rel="noopener">Qiskit Global Summer School 2026, IBM</a></p><p><a href="https://www.credly.com/badges/aa65a4e0-da7a-49ed-8b8c-d27c4756b8fc" target="_blank" rel="noopener">Basics of Quantum Information, IBM</a></p><p><a href="https://learn.microsoft.com/api/achievements/share/en-in/royalsasanala/9RA4QBYU?sharingId=A9686F275E43CE37" target="_blank" rel="noopener">Power BI analytics, Microsoft</a></p><p><a href="https://media.geeksforgeeks.org/courses/certificates/3eb17a10a8641e172933022fa5363ab7.pdf" target="_blank" rel="noopener">Python Skill Up, GeeksforGeeks</a></p><p><a href="https://verification.givemycertificate.com/v/c0e6e68c-57a2-4a5b-befa-71e8fe43b7c1" target="_blank" rel="noopener">Summer Analytics 2025, IIT Guwahati</a></p></div></div></div></section></template><template id="t-contact"><section id="contact"><div><a class="mail" href="mailto:royalalearner@gmail.com">royalalearner@gmail.com</a><p class="mute" >Open to internships and collaborations.</p><p><a href="https://github.com/royallearner" target="_blank" rel="noopener">GitHub</a> &nbsp; <a href="https://www.linkedin.com/in/royalsasanala" target="_blank" rel="noopener">LinkedIn</a> &nbsp; <a href="https://medium.com/@royalalearner" target="_blank" rel="noopener">Medium</a> &nbsp; <a href="https://in.pinterest.com/aks_of_ram/" target="_blank" rel="noopener">Pinterest</a></p><p class="mute">Discord: royallearner</p></div></section></template><script>
+const names=['help','about','projects','experience','education','skills','achievements','contact','clear'],hist=[],input=document.getElementById('in');let at=0,v=[0,0,1],d=[0,0,1];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function say(t){const p=document.createElement('p');p.textContent=t;o.append(p)}
+function run(raw){const c=raw.trim().toLowerCase();if(!c)return;hist.push(c);at=hist.length;
+if(c==='clear'){o.textContent='';return}
+const e=document.createElement('p');e.className='e';e.textContent='$ '+c;o.append(e);
+const t=document.getElementById('t-'+c);
+if(t)o.append(t.content.cloneNode(true));
+else if(c==='help')say('Commands: '+names.join(', ')+'. Qubit gates: h, x, z, measure. Press Tab to complete.');
+else if('hxz'.includes(c)&&c.length===1){const[x,y,z]=d;d=c==='x'?[x,-y,-z]:c==='z'?[-x,-y,z]:[z,-y,x];label();say('Applied the '+c.toUpperCase()+' gate.')}
+else if(c==='measure'){const k=Math.random()<(1+d[2])/2?0:1;d=[0,0,k?-1:1];label();say('Measured |'+k+'⟩.')}
+else say('Command not found: '+c+'. Try help.');
+e.scrollIntoView({block:'start',behavior:still?'auto':'smooth'})}
+function label(){st.textContent='state '+(d[2]>.5?'|0⟩':d[2]<-.5?'|1⟩':d[0]>.5?'|+⟩':d[0]<-.5?'|−⟩':'superposition')}
+names.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>run(n);document.querySelector('nav').append(b)});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));
+fm.onsubmit=e=>{e.preventDefault();run(input.value);input.value=''};
+input.onkeydown=e=>{if(e.key==='Tab'&&input.value){const m=names.find(n=>n.startsWith(input.value)&&n!==input.value);if(m){e.preventDefault();input.value=m}}
+if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();at=Math.max(0,Math.min(hist.length,at+(e.key==='ArrowUp'?-1:1)));input.value=hist[at]||''}};
+const g=c.getContext('2d');let a=.6;
+function P(x,y,z){const X=x*Math.cos(a)-y*Math.sin(a),Y=x*Math.sin(a)+y*Math.cos(a);return[240+X*180,240-z*170+Y*55]}
+function line(pts,col,w){g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()}
+function draw(){const s=getComputedStyle(document.documentElement),k=n=>s.getPropertyValue(n);g.clearRect(0,0,480,480);if(!still)a+=.006;v=v.map((n,i)=>n+(d[i]-n)*(still?1:.1));
+const ring=f=>Array.from({length:65},(_,i)=>P(...f(i/64*6.2832)));
+line(ring(t=>[Math.cos(t),Math.sin(t),0]),k('--line'),2);line(ring(t=>[Math.cos(t),0,Math.sin(t)]),k('--line'),2);line(ring(t=>[0,Math.cos(t),Math.sin(t)]),k('--line'),2);
+g.strokeStyle=k('--mute');g.lineWidth=2;g.beginPath();g.arc(240,240,180,0,7);g.stroke();
+const q=P(...v);line([[240,240],q],k('--q'),7);g.fillStyle=k('--q');g.beginPath();g.arc(...q,11,0,7);g.fill();
+g.fillStyle=k('--ink');g.font='28px monospace';g.fillText('|0⟩',222,48);g.fillText('|1⟩',222,452);requestAnimationFrame(draw)}
+draw();run('about');scrollTo(0,0);
+</script></body></html>
